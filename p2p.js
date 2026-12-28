@@ -1,0 +1,15 @@
+/* Связь телефон к телефону без аккаунтов. Создатель комнаты в центре, остальные подключаются к нему по коду.
+   Посредник PeerJS только знакомит телефоны, сам бой идёт напрямую. */
+window.P2P=(()=>{const opt=window.P2P_OPT||{};let alive=true;
+ const err=m=>Object.assign(Error(m),{code:m});
+ async function join(name,make){const id='dvor-online-'+name,P=new Map(),L=new Set(),C=new Map();let mine={},snap=[],dirty=1,over=0,me='';const mk=(p,s)=>({peer:p,sameTab:p===me,isMe:p===me,kind:'viewer',guest:false,presence:s,updatedAt:Date.now()});
+  const pr=make?new Peer(id,opt):new Peer(opt);
+  await new Promise((ok,no)=>{const t=setTimeout(()=>no(err('slow')),12000);pr.on('open',()=>{clearTimeout(t);ok()});pr.on('error',e=>{clearTimeout(t);no(err(e.type==='unavailable-id'?'busy':'slow'))})}).catch(e=>{pr.destroy();throw e});
+  me=pr.id.replace(/[^a-z0-9]/gi,'').slice(-12);P.set(me,mk(me,{}));const end=()=>{if(over)return;over=1;pr.destroy();for(const f of L)f({code:'upstream_error'})},put=(p,s)=>{if(s)P.set(p,mk(p,s));else P.delete(p);dirty=1},say=(c,m)=>{if(c.open&&(c.dataChannel?.bufferedAmount||0)<60000)try{c.send(m)}catch{}};
+  const good=m=>m&&typeof m==='object'&&typeof m.p==='string'&&m.p.length<20&&m.p!==me;
+  if(make){pr.on('connection',c=>{if(C.size>=7){c.on('open',()=>c.close());return}let who='';c.on('open',()=>{C.set(c.peer,c);for(const q of P.values())say(c,{p:q.peer,s:q.presence})});c.on('data',m=>{if(!good(m)||who&&m.p!==who||!m.s||typeof m.s!=='object')return;who=m.p;put(who,m.s);for(const o of C.values())if(o!==c)say(o,m)});const bye=()=>{C.delete(c.peer);if(who){put(who,null);for(const o of C.values())say(o,{p:who,x:1});who=''}};c.on('close',bye);c.on('error',bye);c.on('iceStateChanged',s=>{if(s==='failed'||s==='closed')bye()})});pr.on('disconnected',()=>{if(!over)setTimeout(()=>{try{if(!over&&pr.disconnected)pr.reconnect()}catch{}},1500)})}
+  else{const c=pr.connect(id,{reliable:false,serialization:'json'});C.set(id,c);await new Promise((ok,no)=>{const t=setTimeout(()=>no(err('slow')),15000);c.on('open',()=>{clearTimeout(t);ok()});pr.on('error',e=>{clearTimeout(t);no(err(e.type==='peer-unavailable'?'empty':'slow'))})}).catch(e=>{pr.destroy();throw e});c.on('data',m=>{if(good(m))put(m.p,m.x?null:m.s&&typeof m.s==='object'?m.s:null)});c.on('close',end);c.on('iceStateChanged',s=>{if(s==='failed')end()})}
+  document.addEventListener('visibilitychange',()=>{try{if(make&&!over&&!document.hidden&&pr.disconnected)pr.reconnect()}catch{}});
+  addEventListener('pagehide',()=>pr.destroy(),{once:true});
+  return{name,peers(){if(dirty){snap=[...P.values()];dirty=0}return snap},async presence(o){if(over)return;mine={...mine,...o};for(const k in mine)if(mine[k]===null)delete mine[k];put(me,mine);for(const c of C.values())say(c,{p:me,s:mine})},onPeers(f,e){if(e)L.add(e);return()=>L.delete(e)},async leave(){if(over)return;over=1;L.clear();for(const c of C.values())c.close();setTimeout(()=>pr.destroy(),300)}}}
+ return{join,connected:()=>alive,onConnection:()=>()=>{}}})();
