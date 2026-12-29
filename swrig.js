@@ -1,5 +1,5 @@
 /* СВАТ: гладкая модель с весами на суставах того же скелета, что и у остальных бойцов */
-const SWM={7:SWT,8:SLD},SWG={7:{},8:{}};
+const SWM={7:SWT,8:SLD,9:SPZ},SWG={7:{},8:{},9:{}};
 const swBase=S=>{const D=(s,T)=>{const a=atob(s),u=new Uint8Array(a.length);for(let i=0;i<u.length;i++)u[i]=a.charCodeAt(i);return new T(u.buffer)},p=Float32Array.from(D(S.p,Int16Array),v=>v/32000);return{p,n:Float32Array.from(D(S.n,Int8Array),v=>v/127),u:S.u?Float32Array.from(D(S.u,Uint16Array),v=>v/65535):null,c:S.c&&!S.m?D(S.c,Uint8Array):null,t:D(S.t,Uint8Array),b:D(S.b,Uint8Array),w:Float32Array.from(D(S.w,Uint8Array),v=>v/255),i:D(S.i,Uint16Array)}}
 /* вблизи делим длинные рёбра и выгибаем их по нормалям: силуэт становится округлым */
 function swGeo(l,k=7){const G_=SWG[k],far=l&&SWM[k].far;if(G_[l])return G_[l];const B=swBase(far||SWM[k]);let{p,n,u,t,b,w,i}=B;if(!l&&k===7){
@@ -10,4 +10,4 @@ function swMat(k=7,f=0){const G_=SWG[k];if(f&&SWM[k].far)return G_.f??=Object.as
 function swSkin(r,k){const m=new THREE.SkinnedMesh(swGeo(0,k),swMat(k)),B=[r.hip,r.torso,r.head,r.ua[0],r.fa[0],r.ua[1],r.fa[1],...r.legs.flatMap(u=>[u,u.lo,u.ft])],S=new THREE.Skeleton(B,SWM[k].m.map(a=>new THREE.Matrix4().fromArray(a)));r.add(m);m.bind(S,new THREE.Matrix4());r.sk=m}
 /* мелочи, которых нет в модели, и перчатки с настоящими пальцами */
 function swParts(){const s3=rigParts(3,LQ),g={},dk=q=>{const c=q.clone(),a=c.attributes.color.array;for(let i=0;i<a.length;i+=3){const l=(a[i]+a[i+1]+a[i+2])/3;a[i]=l*.9;a[i+1]=l*.98;a[i+2]=l*1.1}return c};for(const k of['hr','hl','hs'])g[k]=dk(s3[k]);const e=()=>new Mb().geo();g.pel=e();for(const k of['ua','fa','up','lo','ft'])g[k]=[e(),e()];g.torso=e();g.head=e();return g}
-setTimeout(()=>{swMat(7);swMat(8)},400);
+setTimeout(()=>{swMat(7);swMat(8);swMat(9)},400);
